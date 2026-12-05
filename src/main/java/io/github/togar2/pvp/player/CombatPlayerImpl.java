@@ -4,7 +4,7 @@ import java.util.function.Function;
 
 import org.jetbrains.annotations.NotNull;
 
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.collision.Aerodynamics;
 import net.minestom.server.collision.PhysicsResult;
 import net.minestom.server.collision.PhysicsUtils;
@@ -60,14 +60,14 @@ public class CombatPlayerImpl extends Player implements CombatPlayer {
 		this.gravityTickCount = onGround ? 0 : gravityTickCount + 1;
 		if (vehicle != null) return;
 		
-		final double tps = ServerFlag.SERVER_TICKS_PER_SECOND;
+		final double tps = ServerProperties.SERVER_TICKS_PER_SECOND.get();
 		
 		// Slow falling effect
 		Aerodynamics aerodynamics = getAerodynamics();
 		if (velocity.y() < 0 && hasEffect(PotionEffect.SLOW_FALLING))
 			aerodynamics = aerodynamics.withGravity(0.01);
 		
-		PhysicsResult physicsResult = PhysicsUtils.simulateMovement(position, velocity.div(ServerFlag.SERVER_TICKS_PER_SECOND), boundingBox,
+		PhysicsResult physicsResult = PhysicsUtils.simulateMovement(position, velocity.div(ServerProperties.SERVER_TICKS_PER_SECOND.get()), boundingBox,
 				instance.getWorldBorder(), instance, aerodynamics, hasNoGravity(), hasPhysics, onGround, isFlying(), previousPhysicsResult);
 		this.previousPhysicsResult = physicsResult;
 		

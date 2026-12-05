@@ -1,13 +1,13 @@
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
 dependencyResolutionManagement {
     repositories {
         mavenLocal()
         mavenCentral()
-        maven {
-            name "Jitpack"
-            url "https://jitpack.io/"
-        }
+        maven { url = 'https://repo.papermc.io/repository/maven-public/' }
     }
 }
 
 rootProject.name = 'MinestomPvP'
-

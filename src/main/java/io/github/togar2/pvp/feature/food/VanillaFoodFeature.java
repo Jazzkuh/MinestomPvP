@@ -7,7 +7,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import net.minestom.server.event.item.PlayerBeginItemUseEvent;
 import net.minestom.server.component.DataComponents;
-import net.minestom.server.registry.RegistryTag;
+import net.minestom.server.registry.HolderSet;
+import net.minestom.server.registry.Registry;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,7 +25,6 @@ import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.EventNode;
-import net.minestom.server.event.player.PlayerPreEatEvent;
 import net.minestom.server.event.player.PlayerTickEvent;
 import net.minestom.server.event.trait.EntityInstanceEvent;
 import net.minestom.server.instance.Instance;
@@ -72,31 +72,23 @@ public class VanillaFoodFeature implements FoodFeature, RegistrableFeature {
 	
 	@Override
 	public void init(EventNode<EntityInstanceEvent> node) {
-		node.addListener(PlayerPreEatEvent.class, event -> {
-			if (event.getItemStack().material() != Material.MILK_BUCKET
-					&& !(event.getItemStack().has(DataComponents.FOOD) || event.getItemStack().has(DataComponents.CONSUMABLE)))
-				return;
-			@Nullable Food foodComponent = event.getItemStack().get(DataComponents.FOOD);
-			@Nullable Consumable consumableComponent = event.getItemStack().get(DataComponents.CONSUMABLE);
+		node.addListener(PlayerBeginItemUseEvent.class, event -> {
+			ItemStack stack = event.getItemStack();
+			if (stack.material() != Material.MILK_BUCKET && !(stack.has(DataComponents.FOOD) || stack.has(DataComponents.CONSUMABLE))) return;
 			
-			// If the players hunger is full and the food is not always edible, cancel
-			// For some reason vanilla doesn't say honey is always edible but just overrides the method to always consume it
-			boolean alwaysEat = foodComponent == null || foodComponent.canAlwaysEat() || event.getItemStack().material() == Material.HONEY_BOTTLE;
-			if (event.getPlayer().getGameMode() != GameMode.CREATIVE
-					&& !alwaysEat && event.getPlayer().getFood() == 20) {
+			@Nullable Food foodComponent = stack.get(DataComponents.FOOD);
+			@Nullable Consumable consumableComponent = stack.get(DataComponents.CONSUMABLE);
+			Player player = event.getPlayer();
+			
+			boolean alwaysEat = foodComponent == null || foodComponent.canAlwaysEat() || stack.material() == Material.HONEY_BOTTLE;
+			if (player.getGameMode() != GameMode.CREATIVE && !alwaysEat && player.getFood() == 20) {
 				event.setCancelled(true);
 				return;
 			}
 			
-			if (consumableComponent != null) event.setEatingTime(getUseTime(event.getItemStack().material(), consumableComponent));
-		});
-		
-		node.addListener(PlayerBeginItemUseEvent.class, event -> {
-			if (event.getItemStack().material() != Material.MILK_BUCKET
-					&& !(event.getItemStack().has(DataComponents.FOOD) || event.getItemStack().has(DataComponents.CONSUMABLE)))
-				return;
+			if (consumableComponent != null) event.setItemUseDuration(this.getUseTime(stack.material(), consumableComponent));
 			
-			onFinishEating(event.getPlayer(), event.getItemStack(), event.getHand());
+			this.onFinishEating(player, stack, event.getHand());
 		});
 		
 		node.addListener(PlayerTickEvent.class, event -> {
@@ -144,8 +136,10 @@ public class VanillaFoodFeature implements FoodFeature, RegistrableFeature {
 					}
 					return;
 				}
-				case RemoveEffects(RegistryTag<PotionEffect> potionEffects) -> {
-					player.getActiveEffects().stream().map(TimedPotion::potion).map(Potion::effect).filter(potionEffects::contains).forEach(player::removeEffect);
+				case RemoveEffects(HolderSet<PotionEffect> potionEffects) -> {
+					Registry<PotionEffect> potionEffectRegistry = player.getInstance().registries().potionEffect();
+					
+					player.getActiveEffects().stream().map(TimedPotion::potion).map(Potion::effect).filter(effectType -> potionEffects.contains(potionEffectRegistry, effectType)).forEach(player::removeEffect);
 					return;
 				}
 				case ClearAllEffects clearEffects -> {
@@ -161,7 +155,7 @@ public class VanillaFoodFeature implements FoodFeature, RegistrableFeature {
 						for (float x = diameter; x >= -diameter; x--) {
 							for (float z = diameter; z >= -diameter; z--) {
 								Pos potential = pos.add(x, y, z);
-								if (!instance.getBlock(potential).isSolid() && !instance.getBlock(potential.add(0, 1, 0)).isSolid() && instance.getBlock(potential.add(0, -1, 0)).isSolid()) {
+								if (!instance.getBlock(potential).solid() && !instance.getBlock(potential.add(0, 1, 0)).solid() && instance.getBlock(potential.add(0, -1, 0)).solid()) {
 									potentials.add(potential);
 								} else if (potentials.size() >= 1024) {
 									break;

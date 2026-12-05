@@ -178,13 +178,10 @@ public class VanillaDamageFeature implements DamageFeature, RegistrableFeature {
 
 				if (animationType != FinalDamageEvent.AnimationType.NONE) {
 					boolean legacyAnimation = animationType == FinalDamageEvent.AnimationType.LEGACY;
-					entity.sendPacketToViewersAndSelf(new DamageEventPacket(
-							entity.getEntityId(),
-							MinecraftServer.getDamageTypeRegistry().getId(damage.getType()),
-							legacyAnimation || damage.getAttacker() == null ? 0 : damage.getAttacker().getEntityId() + 1,
-							legacyAnimation || damage.getSource() == null ? 0 : damage.getSource().getEntityId() + 1,
-							null
-					));
+					Integer sourceEntityId = legacyAnimation || damage.getAttacker() == null ? null : damage.getAttacker().getEntityId();
+					Integer sourceDirectId = legacyAnimation || damage.getSource() == null ? null : damage.getSource().getEntityId();
+					
+					entity.sendPacketToViewersAndSelf(new DamageEventPacket(entity.getEntityId(), damage.getType(), sourceEntityId, sourceDirectId, null));
 				}
 			}
 

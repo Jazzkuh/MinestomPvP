@@ -3,14 +3,12 @@ plugins {
     id 'maven-publish'
 }
 
-group = 'io.github.togar2'
-version = '1.1'
+group = providers.gradleProperty('group').getOrElse('io.github.togar2')
+version = providers.gradleProperty('version').getOrElse('1.1')
 
-java.sourceCompatibility = 25
-java.targetCompatibility = 25
 compileJava.options.encoding = 'UTF-8'
 
-var minestomCommit = "2025.12.20-1.21.11"
+var minestomVersion = "2026.12.05a-26.2"
 
 java {
     withJavadocJar()
@@ -22,10 +20,13 @@ java {
 }
 
 dependencies {
-    compileOnly 'com.github.Minestom:Minestom:' + minestomCommit
-    testImplementation 'com.github.Minestom:Minestom:' + minestomCommit
-    //testImplementation 'com.github.TogAr2:MinestomFluids:b237b13a4b'
-    implementation 'it.unimi.dsi:fastutil:8.5.18'
+    compileOnly 'net.minestom:minestom:' + minestomVersion
+    testImplementation 'net.minestom:minestom:' + minestomVersion
+    implementation 'it.unimi.dsi:fastutil:8.5.19'
+}
+
+test {
+    failOnNoDiscoveredTests = false
 }
 
 publishing {

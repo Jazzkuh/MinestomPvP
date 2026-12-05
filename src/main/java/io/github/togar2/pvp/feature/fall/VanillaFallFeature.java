@@ -106,7 +106,7 @@ public class VanillaFallFeature implements FallFeature, RegistrableFeature {
 		Block block = entity.getInstance().getBlock(landingPos);
 		
 		if (entity.hasTag(EXTRA_FALL_PARTICLES) && entity.getTag(EXTRA_FALL_PARTICLES) && fallDistance > 0.0) {
-			Vec position = Vec.fromPoint(landingPos).apply(Vec.Operator.FLOOR).add(0.5, 1, 0.5);
+			Vec position = landingPos.asVec().apply(Vec.Operator.FLOOR).add(0.5, 1, 0.5);
 			int particleCount = (int) Math.max(0, Math.min(200, 50 * fallDistance));
 			
 			entity.sendPacketToViewersAndSelf(new ParticlePacket(
@@ -121,7 +121,7 @@ public class VanillaFallFeature implements FallFeature, RegistrableFeature {
 		
 		double safeFallDistance = entity.getAttributeValue(Attribute.SAFE_FALL_DISTANCE);
 		if (fallDistance > safeFallDistance) {
-			if (!block.isAir()) {
+			if (!block.air()) {
 				double damageDistance = Math.ceil(fallDistance - safeFallDistance);
 				double particleMultiplier = Math.min(0.2 + damageDistance / 15.0, 2.5);
 				int particleCount = (int) (150 * particleMultiplier);
@@ -185,7 +185,7 @@ public class VanillaFallFeature implements FallFeature, RegistrableFeature {
         Instance instance = livingEntity.getInstance();
 
         if (instance == null) return offset;
-        if (!instance.getBlock(offset).isAir()) return offset;
+        if (!instance.getBlock(offset).air()) return offset;
 
         Point offsetDown = offset.add(0, -1, 0);
         Block block = instance.getBlock(offsetDown);
